@@ -1,0 +1,27 @@
+jenkins:
+  systemMessage: "SMS Campaign Automation Jenkins (JCasC Managed)"
+  numExecutors: 2
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "${JENKINS_ADMIN_USER:-admin}"
+          password: "${JENKINS_ADMIN_PASSWORD:-SmsAdmin!2026Local}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - string:
+              scope: "GLOBAL"
+              id: "twilio-auth-token"
+              secret: "${TWILIO_AUTH_TOKEN:-not-configured}"
+              description: "Twilio Auth Token (injected via env var)"
+          - string:
+              scope: "GLOBAL"
+              id: "twilio-account-sid"
+              secret: "${TWILIO_ACCOUNT_SID:-not-configured}"
+              description: "Twilio Account SID (injected via env var)"

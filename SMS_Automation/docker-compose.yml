@@ -1,0 +1,52 @@
+services:
+  jenkins:
+    build:
+      context: ./config
+      dockerfile: Dockerfile.jenkins
+    container_name: sms-jenkins
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:50000:50000"
+    environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=false
+      - CASC_JENKINS_CONFIG=/var/jenkins_home/casc_configs/jenkins.yaml
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - ./:/workspace/SMS_Automation
+      - ./config/jenkins.yaml:/var/jenkins_home/casc_configs/jenkins.yaml:ro
+      - ./config/jenkins_init.groovy:/usr/share/jenkins/ref/init.groovy.d/01-setup.groovy:ro
+    restart: unless-stopped
+
+  # Optional playSMS container (official docker-playsms image)
+  # Uncomment and run `docker compose --profile playsms up -d` if you want playSMS alongside the Python integration service
+  playsms-db:
+    image: mariadb:10.11
+    container_name: sms-playsms-db
+    profiles: ["playsms"]
+    environment:
+      - MYSQL_ROOT_PASSWORD=playsms_root_local
+      - MYSQL_DATABASE=playsms
+      - MYSQL_USER=playsms
+      - MYSQL_PASSWORD=playsms_local
+    volumes:
+      - playsms_db_data:/var/lib/mysql
+    restart: unless-stopped
+
+  playsms:
+    image: playsms/playsms:latest
+    container_name: sms-playsms
+    profiles: ["playsms"]
+    depends_on:
+      - playsms-db
+    ports:
+      - "127.0.0.1:8088:80"
+    environment:
+      - DB_HOST=playsms-db
+      - DB_NAME=playsms
+      - DB_USER=playsms
+      - DB_PASS=playsms_local
+    restart: unless-stopped
+
+volumes:
+  jenkins_home:
+  playsms_db_data:

@@ -1,0 +1,7 @@
+recipient_id,name,phone_number,appointment_date,appointment_time
+REC-001,Salman,+15550101001,January 20,10 AM
+REC-002,Aisha,+15550101002,January 20,11 AM
+REC-003,Rohan,+15550101003,January 21,09 AM
+REC-004,Meera,+15550101004,January 21,02 PM
+REC-005,David,+15550101005,January 22,03 PM
+REC-006,Priya,+15550101006,January 22,04 PM

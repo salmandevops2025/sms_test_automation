@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+SMS_Automation/config/.env
+SMS_Automation/config/.jenkins_token
+SMS_Automation/logs/*.db*
+SMS_Automation/logs/*.log
+SMS_Automation/logs/*.jsonl
+SMS_Automation/logs/*.bak
+SMS_Automation/campaigns/*.bak
+SMS_Automation/input/campaign_*
+SMS_Automation/input/_failed/
+SMS_Automation/processed/
+SMS_Automation/reports/campaign_*

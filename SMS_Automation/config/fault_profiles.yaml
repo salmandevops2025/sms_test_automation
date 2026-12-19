@@ -1,0 +1,29 @@
+# Fault-injection profiles for MockSMSGateway (Phase 1)
+# Supported fault types:
+#   drop_message, duplicate_message, delay_message, reorder_messages,
+#   truncate_message, corrupt_encoding, swap_name, swap_date, swap_time,
+#   wrong_phone_number, wrong_recipient_id, wrong_execution_id
+
+profiles:
+  clean:
+    seed: 42
+    faults: []
+
+  smoke_faults:
+    seed: 42
+    faults:
+      - type: swap_date
+        recipient_id: REC-001
+        params:
+          new_date: "January 21"
+      - type: drop_message
+        recipient_id: REC-002
+
+  latency_and_order:
+    seed: 101
+    faults:
+      - type: delay_message
+        recipient_id: REC-001
+        params:
+          delay_ms: 1500
+      - type: reorder_messages

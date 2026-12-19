@@ -1,0 +1,5 @@
+workflow-aggregator
+configuration-as-code
+htmlpublisher
+junit
+credentials-binding

@@ -1,0 +1,76 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(name: 'CAMPAIGN_DIR', defaultValue: '', description: 'Campaign folder name inside SMS_Automation/input/ (e.g. campaign_20261219_090000)')
+    }
+
+    environment {
+        WORKSPACE_ROOT = '/workspace/SMS_Automation'
+        PYTHON_BIN = '/opt/sms-venv/bin/python'
+    }
+
+    stages {
+        stage('Validate Parameters & Input Files') {
+            steps {
+                script {
+                    if (!params.CAMPAIGN_DIR?.trim()) {
+                        error('CAMPAIGN_DIR parameter is required.')
+                    }
+                    def targetDir = "${env.WORKSPACE_ROOT}/input/${params.CAMPAIGN_DIR}"
+                    if (!fileExists("${targetDir}/READY")) {
+                        error("READY marker missing in ${targetDir}")
+                    }
+                    if (!fileExists("${targetDir}/expected_sms.csv") || !fileExists("${targetDir}/received_sms.csv") || !fileExists("${targetDir}/metadata.json")) {
+                        error("Required dataset files missing in ${targetDir}")
+                    }
+                }
+            }
+        }
+
+        stage('Security: Dependency & Secret Scan') {
+            steps {
+                sh """
+                    cd ${WORKSPACE_ROOT}
+                    echo "=== pip-audit ==="
+                    /opt/sms-venv/bin/pip-audit -r requirements.txt || true
+                    echo "=== gitleaks ==="
+                    gitleaks detect --source . --no-git --verbose || true
+                """
+            }
+        }
+
+        stage('Execute Pytest & Generate HTML Report') {
+            steps {
+                sh """
+                    cd ${WORKSPACE_ROOT}
+                    ${PYTHON_BIN} integrations/run_validation.py --campaign-dir "${params.CAMPAIGN_DIR}" || EXIT_CODE=\$?
+                    mkdir -p "\${WORKSPACE}/reports/${params.CAMPAIGN_DIR}"
+                    cp -f "${WORKSPACE_ROOT}/reports/${params.CAMPAIGN_DIR}/"* "\${WORKSPACE}/reports/${params.CAMPAIGN_DIR}/" || true
+                    exit \${EXIT_CODE:-0}
+                """
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: "reports/${params.CAMPAIGN_DIR}/*", allowEmptyArchive: true
+            junit testResults: "reports/${params.CAMPAIGN_DIR}/junit_report.xml", allowEmptyResults: true
+            publishHTML([
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: "reports/${params.CAMPAIGN_DIR}",
+                reportFiles: 'test_report.html',
+                reportName: 'SMS Validation HTML Report'
+            ])
+        }
+        success {
+            echo "Campaign ${params.CAMPAIGN_DIR} validation PASSED."
+        }
+        failure {
+            echo "Campaign ${params.CAMPAIGN_DIR} validation FAILED. Inspect archived HTML report."
+        }
+    }
+}

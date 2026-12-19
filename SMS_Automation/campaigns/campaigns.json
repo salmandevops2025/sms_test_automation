@@ -1,0 +1,208 @@
+{
+  "CMP-1001": {
+    "campaign_id": "CMP-1001",
+    "campaign_name": "Appointment Reminder",
+    "template": "Hi {name}, your appointment is scheduled for {appointment_date} at {appointment_time}.",
+    "scheduled_time": null,
+    "status": "EXPORTED",
+    "mode": "simulation",
+    "recipients": [
+      {
+        "recipient_id": "REC-001",
+        "name": "Salman",
+        "phone_number": "+15550101001",
+        "appointment_date": "January 20",
+        "appointment_time": "10 AM"
+      },
+      {
+        "recipient_id": "REC-002",
+        "name": "Aisha",
+        "phone_number": "+15550101002",
+        "appointment_date": "January 20",
+        "appointment_time": "11 AM"
+      },
+      {
+        "recipient_id": "REC-003",
+        "name": "Rohan",
+        "phone_number": "+15550101003",
+        "appointment_date": "January 21",
+        "appointment_time": "09 AM"
+      },
+      {
+        "recipient_id": "REC-004",
+        "name": "Meera",
+        "phone_number": "+15550101004",
+        "appointment_date": "January 21",
+        "appointment_time": "02 PM"
+      },
+      {
+        "recipient_id": "REC-005",
+        "name": "David",
+        "phone_number": "+15550101005",
+        "appointment_date": "January 22",
+        "appointment_time": "03 PM"
+      },
+      {
+        "recipient_id": "REC-006",
+        "name": "Priya",
+        "phone_number": "+15550101006",
+        "appointment_date": "January 22",
+        "appointment_time": "04 PM"
+      }
+    ],
+    "executions": [
+      {
+        "execution_id": "EXE-20261219_084818-5249DA",
+        "mode": "simulation",
+        "simulated": true,
+        "dataset_folder": "campaign_20261219_084818",
+        "timestamp": "2026-12-19T08:48:18",
+        "outbound_count": 6,
+        "outbound_records": [
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-001",
+            "phone_number": "+15550101001",
+            "message": "Hi Salman, your appointment is scheduled for January 20 at 10 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-A8EFB0DDA6",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          },
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-002",
+            "phone_number": "+15550101002",
+            "message": "Hi Aisha, your appointment is scheduled for January 20 at 11 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-441AB5B30E",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          },
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-003",
+            "phone_number": "+15550101003",
+            "message": "Hi Rohan, your appointment is scheduled for January 21 at 09 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-56F5632AAF",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          },
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-004",
+            "phone_number": "+15550101004",
+            "message": "Hi Meera, your appointment is scheduled for January 21 at 02 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-5FEAA11A70",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          },
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-005",
+            "phone_number": "+15550101005",
+            "message": "Hi David, your appointment is scheduled for January 22 at 03 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-DB2D2FB114",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          },
+          {
+            "execution_id": "EXE-20261219_084818-5249DA",
+            "recipient_id": "REC-006",
+            "phone_number": "+15550101006",
+            "message": "Hi Priya, your appointment is scheduled for January 22 at 04 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-49813B7EDA",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:18"
+          }
+        ]
+      },
+      {
+        "execution_id": "EXE-20261219_084819-FAF2A3",
+        "mode": "simulation",
+        "simulated": true,
+        "dataset_folder": "campaign_20261219_084819",
+        "timestamp": "2026-12-19T08:48:20",
+        "outbound_count": 6,
+        "outbound_records": [
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-001",
+            "phone_number": "+15550101001",
+            "message": "Hi Salman, your appointment is scheduled for January 20 at 10 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-00A213A85E",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          },
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-002",
+            "phone_number": "+15550101002",
+            "message": "Hi Aisha, your appointment is scheduled for January 20 at 11 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-0F9D945794",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          },
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-003",
+            "phone_number": "+15550101003",
+            "message": "Hi Rohan, your appointment is scheduled for January 21 at 09 AM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-3C87C11E5F",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          },
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-004",
+            "phone_number": "+15550101004",
+            "message": "Hi Meera, your appointment is scheduled for January 21 at 02 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-5483C0CB15",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          },
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-005",
+            "phone_number": "+15550101005",
+            "message": "Hi David, your appointment is scheduled for January 22 at 03 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-76E8132EE1",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          },
+          {
+            "execution_id": "EXE-20261219_084819-FAF2A3",
+            "recipient_id": "REC-006",
+            "phone_number": "+15550101006",
+            "message": "Hi Priya, your appointment is scheduled for January 22 at 04 PM.",
+            "status": "SIMULATED_SENT",
+            "provider": "local_mock_gateway",
+            "message_id": "SIM-792D255930",
+            "simulated": true,
+            "timestamp": "2026-12-19T08:48:19"
+          }
+        ]
+      }
+    ]
+  }
+}

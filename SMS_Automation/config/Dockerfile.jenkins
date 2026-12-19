@@ -1,0 +1,25 @@
+FROM jenkins/jenkins:lts
+
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 \
+    python3-venv \
+    python3-pip \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN python3 -m venv /opt/sms-venv \
+    && /opt/sms-venv/bin/pip install --no-cache-dir --upgrade pip \
+    && /opt/sms-venv/bin/pip install --no-cache-dir pytest pytest-html requests python-dotenv pip-audit PyYAML
+
+# Install gitleaks for free secret scanning in Jenkins pipeline
+RUN curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.21.2/gitleaks_8.21.2_linux_x64.tar.gz \
+    | tar -xz -C /usr/local/bin gitleaks \
+    && chmod +x /usr/local/bin/gitleaks
+
+ENV PATH="/opt/sms-venv/bin:${PATH}"
+
+USER jenkins
+COPY plugins.txt /usr/share/jenkins/ref/plugins.txt
+RUN jenkins-plugin-cli --plugin-file /usr/share/jenkins/ref/plugins.txt

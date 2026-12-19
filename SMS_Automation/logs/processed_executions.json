@@ -1,0 +1,16 @@
+{
+  "processed": {
+    "campaign_20261219_084818": {
+      "execution_id": "EXE-20261219_084818-5249DA",
+      "campaign_id": "CMP-1001",
+      "processed_at": "2026-12-19T08:48:24",
+      "trigger_mode": "standalone_fallback (exit_code=0)"
+    },
+    "campaign_20261219_084819": {
+      "execution_id": "EXE-20261219_084819-FAF2A3",
+      "campaign_id": "CMP-1001",
+      "processed_at": "2026-12-19T08:48:26",
+      "trigger_mode": "standalone_fallback (exit_code=1)"
+    }
+  }
+}
