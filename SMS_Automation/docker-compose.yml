@@ -13,6 +13,8 @@ services:
     volumes:
       - jenkins_home:/var/jenkins_home
       - ./:/workspace/SMS_Automation
+      - ../.git:/workspace/.git:ro
+      - ./config/.env.example:/workspace/SMS_Automation/config/.env:ro
       - ./config/jenkins.yaml:/var/jenkins_home/casc_configs/jenkins.yaml:ro
       - ./config/jenkins_init.groovy:/usr/share/jenkins/ref/init.groovy.d/01-setup.groovy:ro
     restart: unless-stopped

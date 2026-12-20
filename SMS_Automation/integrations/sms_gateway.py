@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
+from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -30,7 +31,22 @@ class SendResult:
     raw_response: dict[str, Any]
 
 
-class MockSMSGateway:
+class BaseSMSGateway(ABC):
+    """Abstract base interface for all SMS delivery gateways."""
+
+    @abstractmethod
+    def send_sms(
+        self,
+        campaign_id: str,
+        execution_id: str,
+        recipient_id: str,
+        phone_number: str,
+        message: str,
+    ) -> SendResult:
+        """Send an SMS message and return a standardized SendResult."""
+
+
+class MockSMSGateway(BaseSMSGateway):
     """Local Mock SMS Gateway for free offline simulation (Mode A)."""
 
     def __init__(
@@ -113,7 +129,7 @@ class MockSMSGateway:
         )
 
 
-class PlaySMSGateway:
+class PlaySMSGateway(BaseSMSGateway):
     """playSMS HTTP Webservices API Gateway (official parameters: app=ws, u, h, op=pv, to, msg)."""
 
     def __init__(self, base_url: str = "", username: str = "", token: str = "") -> None:
@@ -159,15 +175,16 @@ class PlaySMSGateway:
         )
 
 
-class TwilioSMSGateway:
+class TwilioSMSGateway(BaseSMSGateway):
     """
     Real SMS Gateway using Twilio REST API (Mode B).
-    Requires environment variables TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER,
-    explicit user approval, and recipient numbers listed in TWILIO_APPROVED_TEST_NUMBERS.
+    Disabled by default (TWILIO_LIVE_ENABLED=false). Requires TWILIO_LIVE_ENABLED=true,
+    explicit_approval=True, credentials in env vars, and TWILIO_APPROVED_TEST_NUMBERS allowlist.
     """
 
     def __init__(self, api_base_url: str = "https://api.twilio.com") -> None:
         self.api_base_url = api_base_url.rstrip("/")
+        self.live_enabled = os.getenv("TWILIO_LIVE_ENABLED", "false").lower() == "true"
         self.account_sid = os.getenv("TWILIO_ACCOUNT_SID", "").strip()
         self.auth_token = os.getenv("TWILIO_AUTH_TOKEN", "").strip()
         self.api_key_sid = os.getenv("TWILIO_API_KEY_SID", "").strip()
@@ -189,6 +206,8 @@ class TwilioSMSGateway:
         message: str,
         explicit_approval: bool = False,
     ) -> SendResult:
+        if not self.live_enabled:
+            raise PermissionError("Twilio live sending is disabled by default. Set TWILIO_LIVE_ENABLED=true to enable.")
         if not explicit_approval:
             raise PermissionError("Real SMS blocked: explicit user approval is required before sending real SMS.")
         if not self.is_configured():
@@ -216,6 +235,79 @@ class TwilioSMSGateway:
             status=payload.get("status", "queued"),
             provider="twilio",
             message_id=payload.get("sid", f"TW-{uuid.uuid4().hex[:8]}"),
+            simulated=False,
+            timestamp=now,
+            raw_response=payload,
+        )
+
+
+class Fast2SMSGateway(BaseSMSGateway):
+    """
+    Optional Fast2SMS bulkV2 Gateway (Quick SMS route='q').
+    Disabled by default (FAST2SMS_ENABLED=false). Requires FAST2SMS_API_KEY,
+    FAST2SMS_APPROVED_TEST_NUMBERS allowlist, and explicit_approval=True.
+    """
+
+    def __init__(self, api_base_url: str = "https://www.fast2sms.com") -> None:
+        self.api_base_url = api_base_url.rstrip("/")
+        self.enabled = os.getenv("FAST2SMS_ENABLED", "false").lower() == "true"
+        self.api_key = os.getenv("FAST2SMS_API_KEY", "").strip()
+        approved_raw = os.getenv("FAST2SMS_APPROVED_TEST_NUMBERS", "")
+        self.approved_numbers = {n.strip() for n in approved_raw.split(",") if n.strip()}
+
+    def is_configured(self) -> bool:
+        return bool(self.enabled and self.api_key and self.approved_numbers)
+
+    @staticmethod
+    def _to_indian_10_digit(phone_number: str) -> str:
+        digits = "".join(ch for ch in phone_number if ch.isdigit())
+        if len(digits) == 12 and digits.startswith("91"):
+            return digits[2:]
+        if len(digits) == 11 and digits.startswith("0"):
+            return digits[1:]
+        return digits
+
+    def send_sms(
+        self,
+        campaign_id: str,
+        execution_id: str,
+        recipient_id: str,
+        phone_number: str,
+        message: str,
+        explicit_approval: bool = False,
+    ) -> SendResult:
+        if not self.enabled:
+            raise PermissionError("Fast2SMS is disabled by default. Set FAST2SMS_ENABLED=true to enable.")
+        if not explicit_approval:
+            raise PermissionError("Real SMS blocked: explicit user approval is required before sending via Fast2SMS.")
+        if not self.api_key:
+            raise RuntimeError("FAST2SMS_API_KEY is not configured in environment variables.")
+        if not self.approved_numbers or phone_number not in self.approved_numbers:
+            raise PermissionError(
+                f"Phone number {phone_number} is not in FAST2SMS_APPROVED_TEST_NUMBERS. Refusing to send."
+            )
+
+        url = f"{self.api_base_url}/dev/bulkV2"
+        resp = requests.post(
+            url,
+            headers={"Authorization": self.api_key, "Content-Type": "application/json"},
+            json={
+                "route": "q",
+                "message": message,
+                "numbers": self._to_indian_10_digit(phone_number),
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        now = datetime.now().isoformat(timespec="seconds")
+        return SendResult(
+            recipient_id=recipient_id,
+            phone_number=phone_number,
+            message=message,
+            status="queued" if payload.get("return") else "failed",
+            provider="fast2sms",
+            message_id=str(payload.get("request_id", f"F2S-{uuid.uuid4().hex[:8]}")),
             simulated=False,
             timestamp=now,
             raw_response=payload,

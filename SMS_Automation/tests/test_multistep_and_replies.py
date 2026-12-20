@@ -98,6 +98,8 @@ def test_two_way_replies_normalization_dedupe_stop_priority_and_webhook(tmp_path
     assert res_unk["action"] == "UNRECOGNIZED"
 
     # STOP takes priority via real webhook endpoint with X-Twilio-Signature
+    monkeypatch.setattr("integrations.campaign_app.DEFAULT_DB_PATH", db_path)
+    monkeypatch.setattr("integrations.campaign_app.WEBHOOK_LOG", tmp_path / "inbound_webhooks.jsonl")
     monkeypatch.setenv("TWILIO_AUTH_TOKEN", "contract_secret")
     monkeypatch.setenv("TWILIO_VALIDATE_SIGNATURE", "true")
     client = TestClient(app)
@@ -106,5 +108,4 @@ def test_two_way_replies_normalization_dedupe_stop_priority_and_webhook(tmp_path
     r = client.post("/api/webhooks/twilio/inbound", data=params, headers={"X-Twilio-Signature": sig})
     assert r.status_code == 200
     assert r.json()["reply_outcome"]["action"] == "STOP"
-    assert is_suppressed("+919876543299")
-    remove_from_suppression_list("+919876543299")
+    assert is_suppressed("+919876543299", db_path=db_path)

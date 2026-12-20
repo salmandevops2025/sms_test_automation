@@ -139,3 +139,18 @@ def test_structured_json_logging_and_disabled_alert(tmp_path: Path, monkeypatch)
     monkeypatch.delenv("ALERTS_ENABLED", raising=False)
     ok, msg = send_failure_alert({"campaign_id": "CMP-99", "execution_id": "EXE-99", "fail_count": 1})
     assert ok is False and "disabled" in msg.lower()
+
+
+def test_api_key_never_logged_and_phone_masked_in_reports(tmp_path: Path, monkeypatch):
+    from integrations.sms_gateway import MockSMSGateway
+
+    fake_key = "F2S_SECRET_KEY_DO_NOT_LOG_98765"
+    monkeypatch.setenv("FAST2SMS_API_KEY", fake_key)
+    gw_log = tmp_path / "gw.jsonl"
+    gw = MockSMSGateway(log_file=gw_log)
+    gw.send_sms("CMP-SEC", "EXE-SEC", "REC-001", "+919876543210", "Hi Salman, your appointment is scheduled for January 20 at 10 AM.")
+
+    log_txt = gw_log.read_text(encoding="utf-8")
+    assert fake_key not in log_txt
+    assert "+919876543210" not in log_txt
+    assert "+91XXXXXX3210" in log_txt

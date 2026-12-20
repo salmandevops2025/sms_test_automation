@@ -38,6 +38,7 @@ from integrations.db import (
 )
 from integrations.fault_injector import FaultConfig
 from integrations.india_compliance import validate_twilio_signature
+from integrations.reporting import mask_phone_number
 from integrations.sms_gateway import MockSMSGateway, TwilioSMSGateway
 from integrations.sms_receiver import ManualCSVSMSReceiver
 from integrations.storage import create_campaign_input_dataset, generate_execution_folder_name
@@ -359,7 +360,8 @@ def index() -> str:
   </div>
 
   <div class="card">
-    <h2>3. Generated Test Reports</h2>
+    <h2>3. Generated Test Reports &amp; Visual Trend Dashboard</h2>
+    <p><a href="/dashboard" target="_blank" style="display:inline-block;padding:8px 14px;background:#059669;color:#fff;text-decoration:none;border-radius:4px;font-weight:600;">Open Visual Trend Dashboard (SVG Charts)</a></p>
     <ul>{reports_html}</ul>
   </div>
 </body>
@@ -507,7 +509,7 @@ async def twilio_inbound_webhook(
         "campaign_id": campaign_id,
         "execution_id": execution_id,
         "recipient_id": "",
-        "phone_number": From,
+        "phone_number": mask_phone_number(From),
         "received_message": Body,
         "received_timestamp": datetime.now().isoformat(timespec="seconds"),
         "message_id": MessageSid,
@@ -578,6 +580,16 @@ def api_get_suppression() -> JSONResponse:
 def api_add_suppression(phone_number: str = Form(...), reason: str = Form("STOP")) -> JSONResponse:
     add_to_suppression_list(phone_number, reason=reason, source="api", db_path=DEFAULT_DB_PATH)
     return JSONResponse({"status": "suppressed", "phone_number": phone_number})
+
+
+@app.get("/dashboard")
+def serve_dashboard() -> FileResponse:
+    dash = REPORTS_DIR / "trend_dashboard.html"
+    if not dash.exists():
+        from integrations.reporting import generate_trend_dashboard
+
+        generate_trend_dashboard(dash, db_path=DEFAULT_DB_PATH)
+    return FileResponse(dash)
 
 
 @app.get("/reports/{folder}/{filename}")

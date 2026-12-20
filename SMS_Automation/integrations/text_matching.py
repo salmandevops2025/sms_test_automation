@@ -19,18 +19,25 @@ class NormalizationConfig:
     normalize_smart_quotes: bool = False
     case_insensitive: bool = False
     unicode_form: str | None = None  # None, "NFC", or "NFKC"
+    strip_prefixes: tuple[str, ...] = ()
 
     def is_active(self) -> bool:
-        return any([self.collapse_whitespace, self.normalize_smart_quotes, self.case_insensitive, self.unicode_form])
+        return any([self.collapse_whitespace, self.normalize_smart_quotes, self.case_insensitive, self.unicode_form, self.strip_prefixes])
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        d = asdict(self)
+        d["strip_prefixes"] = list(self.strip_prefixes)
+        return d
 
 
 def normalize_text(text: str, cfg: NormalizationConfig | None = None) -> str:
     if not cfg or not cfg.is_active():
         return text
     out = text
+    for prefix in cfg.strip_prefixes:
+        if prefix and out.startswith(prefix):
+            out = out[len(prefix):]
+            break
     if cfg.unicode_form in ("NFC", "NFKC", "NFD", "NFKD"):
         out = unicodedata.normalize(cfg.unicode_form, out)
     if cfg.normalize_smart_quotes:

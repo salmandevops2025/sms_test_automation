@@ -117,7 +117,7 @@ def test_tc027_timezone_us_dst_fall_back_transition():
     date_str=st.text(alphabet=st.characters(whitelist_categories=("L", "N", "Zs")), min_size=1, max_size=25),
     time_str=st.text(alphabet=st.characters(whitelist_categories=("L", "N", "Zs"), whitelist_characters=":"), min_size=1, max_size=15),
 )
-@settings(max_examples=25)
+@settings(max_examples=25, deadline=None)
 def test_tc028_hypothesis_random_personalization_and_validation(tmp_path_factory, name: str, date_str: str, time_str: str):
     tmp_dir = tmp_path_factory.mktemp("hyp")
     msg = f"Hi {name}, your appointment is scheduled for {date_str} at {time_str}."

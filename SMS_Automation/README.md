@@ -55,7 +55,11 @@ SMS_Automation/
    .\.venv\Scripts\Activate.ps1
    pip install -r SMS_Automation\requirements.lock
    ```
-   *(All dependencies are verified on Python 3.14.6 and pinned in `requirements.txt` and `requirements.lock`.)*
+   - **Enable Git pre-commit secret scanning after cloning:**
+     ```powershell
+     git config core.hooksPath .githooks
+     ```
+     *(Required after every fresh `git clone`, since Git does not automatically apply `core.hooksPath`.)*
 
 2. **Copy the environment template:**
    ```powershell
@@ -112,7 +116,12 @@ Based on Twilio's official documentation and TRAI TCCCPR 2018 DLT guidelines:
 - **Encoding & Segmentation:** `analyze_sms_encoding()` detects **GSM-7** (160 septets single / 153 multipart) vs **UCS-2** (70 UTF-16 units single / 67 multipart, triggered by emoji, Telugu, Hindi, Urdu, etc.) and exposes counts in the HTML report.
 - **Delivery Receipts (DLR) & Webhook Security:** `POST /api/webhooks/twilio/status` tracks `queued -> sent -> delivered/failed` independently of content match. Both `/api/webhooks/twilio/inbound` and `/status` validate `X-Twilio-Signature` (HMAC-SHA1) when `TWILIO_AUTH_TOKEN` is set.
 - **STOP / Opt-Out Suppression:** Inbound `STOP` replies add the phone number to the SQLite `suppression_list`; suppressed recipients are skipped during sending and are not counted as missing SMS.
-- **Configuration:** Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, and `TWILIO_APPROVED_TEST_NUMBERS` in `SMS_Automation/config/.env`.
+- **Configuration (Twilio):** Set `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM_NUMBER`, and `TWILIO_APPROVED_TEST_NUMBERS` in `SMS_Automation/config/.env`.
+- **Optional Fast2SMS Gateway (`Fast2SMSGateway`, disabled by default):**
+  - Uses official `POST https://www.fast2sms.com/dev/bulkV2` with header `Authorization: <FAST2SMS_API_KEY>` and JSON `{"route": "q", "message": ..., "numbers": ...}`.
+  - Requires `FAST2SMS_ENABLED=true`, `FAST2SMS_API_KEY`, `FAST2SMS_APPROVED_TEST_NUMBERS`, and `explicit_approval=True`.
+  - **Quick SMS (`route=q`) Message Behavior (UNVERIFIED):** The official reference (`https://docs.fast2sms.com/reference/quick-sms`) documents the `message` parameter (`Pass full message "text" that you want to send.`) but does **not** explicitly guarantee whether downstream carriers/routes modify or prefix the text. Treat unmodified delivery on `route=q` as **UNVERIFIED** until tested live; `NormalizationConfig(strip_prefixes=...)` is ready if any prefix is observed.
+  - **Fast2SMS Signup Credit vs. Recharge (UNVERIFIED):** Search summaries indicate ₹50 signup credit and a ₹100 minimum recharge for Quick SMS API (`route=q`), but no direct official URL quote was verified (`404` on help URL). Treat free-credit API usability as **UNVERIFIED**.
 
 ---
 

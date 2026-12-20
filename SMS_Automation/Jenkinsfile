@@ -1,6 +1,10 @@
 pipeline {
     agent any
 
+    options {
+        disableConcurrentBuilds()
+    }
+
     parameters {
         string(name: 'CAMPAIGN_DIR', defaultValue: '', description: 'Campaign folder name inside SMS_Automation/input/ (e.g. campaign_20261219_090000)')
     }
@@ -8,6 +12,9 @@ pipeline {
     environment {
         WORKSPACE_ROOT = '/workspace/SMS_Automation'
         PYTHON_BIN = '/opt/sms-venv/bin/python'
+        GIT_CONFIG_COUNT = '1'
+        GIT_CONFIG_KEY_0 = 'safe.directory'
+        GIT_CONFIG_VALUE_0 = '/workspace'
     }
 
     stages {
@@ -33,9 +40,9 @@ pipeline {
                 sh """
                     cd ${WORKSPACE_ROOT}
                     echo "=== pip-audit ==="
-                    /opt/sms-venv/bin/pip-audit -r requirements.txt || true
-                    echo "=== gitleaks ==="
-                    gitleaks detect --source . --no-git --verbose || true
+                    /opt/sms-venv/bin/pip-audit -r requirements.txt
+                    echo "=== gitleaks (git-tracked files only) ==="
+                    gitleaks git /workspace --redact
                 """
             }
         }

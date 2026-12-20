@@ -1,0 +1,9 @@
+#!/bin/sh
+if command -v gitleaks >/dev/null 2>&1; then
+    gitleaks git --staged --redact
+elif docker ps --filter "name=sms-jenkins" --format "{{.Names}}" 2>/dev/null | grep -q "sms-jenkins"; then
+    git diff --cached | docker exec -i sms-jenkins gitleaks stdin --redact
+else
+    echo "ERROR: Commit blocked (fail-closed). gitleaks is not installed locally and sms-jenkins container is unreachable." >&2
+    exit 1
+fi

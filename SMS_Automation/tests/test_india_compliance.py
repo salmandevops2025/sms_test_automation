@@ -113,7 +113,10 @@ def test_delivery_status_independent_of_content_match(tmp_path: Path):
     assert summary.overall_status == "FAIL"
 
 
-def test_twilio_signature_validation_and_stop_suppression(monkeypatch):
+def test_twilio_signature_validation_and_stop_suppression(tmp_path: Path, monkeypatch):
+    db_path = tmp_path / "webhook.db"
+    monkeypatch.setattr("integrations.campaign_app.DEFAULT_DB_PATH", db_path)
+    monkeypatch.setattr("integrations.campaign_app.WEBHOOK_LOG", tmp_path / "inbound_webhooks.jsonl")
     monkeypatch.setenv("TWILIO_AUTH_TOKEN", "secret_test_token_123")
     monkeypatch.setenv("TWILIO_VALIDATE_SIGNATURE", "true")
     client = TestClient(app)
@@ -132,8 +135,7 @@ def test_twilio_signature_validation_and_stop_suppression(monkeypatch):
     valid_sig = compute_twilio_signature("secret_test_token_123", url, params)
     r_ok = client.post("/api/webhooks/twilio/inbound", data=params, headers={"X-Twilio-Signature": valid_sig})
     assert r_ok.status_code == 200
-    assert is_suppressed("+919999888877")
-    remove_from_suppression_list("+919999888877")
+    assert is_suppressed("+919999888877", db_path=db_path)
 
 
 def test_suppressed_recipient_not_counted_as_missing_sms(tmp_path: Path):

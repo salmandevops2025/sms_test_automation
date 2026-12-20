@@ -48,12 +48,14 @@ def pipelineScript = new File("/workspace/SMS_Automation/Jenkinsfile").text
 if (existingJob == null) {
     def job = instance.createProject(WorkflowJob.class, jobName)
     job.setDefinition(new CpsFlowDefinition(pipelineScript, true))
+    job.setConcurrentBuild(false)
     job.addProperty(new ParametersDefinitionProperty(
         new StringParameterDefinition("CAMPAIGN_DIR", "", "Path to the campaign folder inside input/ (or folder name)")
     ))
     job.save()
 } else if (existingJob instanceof WorkflowJob) {
     existingJob.setDefinition(new CpsFlowDefinition(pipelineScript, true))
+    existingJob.setConcurrentBuild(false)
     existingJob.save()
 }
 
