@@ -71,7 +71,10 @@ def test_parse_csv_rejects_empty_rows_only() -> None:
     assert exc.value.status_code == 400
 
 
-def test_api_campaign_upload_ignores_trailing_blank_rows() -> None:
+def test_api_campaign_upload_ignores_trailing_blank_rows(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import integrations.campaign_app as ca
+
+    monkeypatch.setattr(ca, "UPLOADS_DIR", tmp_path / "uploads")
     client = TestClient(app)
     csv_bytes = (
         "\ufeffrecipient_id,name,phone_number,appointment_date,appointment_time\r\n"
@@ -90,6 +93,9 @@ def test_api_campaign_upload_ignores_trailing_blank_rows() -> None:
     )
     assert resp.status_code == 200
     assert resp.json()["recipient_count"] == 1
+    saved = (tmp_path / "uploads" / "CMP-CSV-TEST_recipients.csv").read_text(encoding="utf-8")
+    assert "XXXXXX6033" in saved
+    assert "9849436033" not in saved
 
 
 def test_parse_csv_cp1252_semicolon_case_insensitive_and_100_rows() -> None:

@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import os
+import re
 import string
 import sys
 from contextlib import asynccontextmanager
@@ -42,11 +43,12 @@ from integrations.india_compliance import validate_twilio_signature
 from integrations.reporting import mask_phone_number
 from integrations.sms_gateway import MockSMSGateway, TwilioSMSGateway
 from integrations.sms_receiver import ManualCSVSMSReceiver
-from integrations.storage import create_campaign_input_dataset, generate_execution_folder_name
+from integrations.storage import atomic_write_csv, create_campaign_input_dataset, generate_execution_folder_name
 
 FAULT_PROFILES_FILE = BASE_DIR / "config" / "fault_profiles.yaml"
 
 CAMPAIGNS_FILE = BASE_DIR / "campaigns" / "campaigns.json"
+UPLOADS_DIR = BASE_DIR / "campaigns" / "uploads"
 PROCESSED_JSON = BASE_DIR / "logs" / "processed_executions.json"
 GATEWAY_LOG = BASE_DIR / "logs" / "simulated_gateway_log.jsonl"
 WEBHOOK_LOG = BASE_DIR / "logs" / "inbound_webhooks.jsonl"
@@ -444,6 +446,19 @@ def _parse_recipients_csv(raw_bytes: bytes, template: str) -> list[dict[str, str
     return recipients
 
 
+def _save_masked_upload_csv(campaign_id: str, recipients: list[dict[str, str]]) -> Path:
+    """Save a phone-masked copy of the uploaded CSV into the Git-tracked uploads folder."""
+    safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", campaign_id.strip()) or "campaign"
+    out_path = UPLOADS_DIR / f"{safe_id}_recipients.csv"
+    masked_rows = [
+        {**row, "phone_number": mask_phone_number(str(row.get("phone_number", "")))}
+        for row in recipients
+    ]
+    fieldnames = list(masked_rows[0].keys()) if masked_rows else ["recipient_id", "phone_number"]
+    atomic_write_csv(out_path, fieldnames, masked_rows)
+    return out_path
+
+
 @app.post("/ui/campaigns")
 async def create_campaign_ui(
     campaign_id: str = Form(...),
@@ -479,7 +494,12 @@ async def create_campaign_ui(
         "executions": campaigns.get(campaign_id, {}).get("executions", []),
     }
     _save_campaigns(campaigns)
-    return HTMLResponse(f"<p>Campaign <b>{campaign_id}</b> saved with {len(recipients)} recipients. <a href='/'>Back</a></p>")
+    saved_csv = _save_masked_upload_csv(campaign_id, recipients)
+    display_csv = str(saved_csv.relative_to(BASE_DIR)) if saved_csv.is_relative_to(BASE_DIR) else str(saved_csv)
+    return HTMLResponse(
+        f"<p>Campaign <b>{campaign_id}</b> saved with {len(recipients)} recipients "
+        f"(masked CSV saved to <code>{display_csv}</code>). <a href='/'>Back</a></p>"
+    )
 
 
 @app.post("/ui/execute/{campaign_id}")
@@ -522,7 +542,16 @@ async def api_create_campaign(
         "executions": campaigns.get(campaign_id, {}).get("executions", []),
     }
     _save_campaigns(campaigns)
-    return JSONResponse({"status": "saved", "campaign_id": campaign_id, "recipient_count": len(recipients)})
+    saved_csv = _save_masked_upload_csv(campaign_id, recipients)
+    display_csv = str(saved_csv.relative_to(BASE_DIR)) if saved_csv.is_relative_to(BASE_DIR) else str(saved_csv)
+    return JSONResponse(
+        {
+            "status": "saved",
+            "campaign_id": campaign_id,
+            "recipient_count": len(recipients),
+            "saved_csv": display_csv,
+        }
+    )
 
 
 @app.post("/api/campaigns/{campaign_id}/execute")

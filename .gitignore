@@ -12,4 +12,3 @@ SMS_Automation/campaigns/*.bak
 SMS_Automation/input/campaign_*
 SMS_Automation/input/_failed/
 SMS_Automation/processed/
-SMS_Automation/reports/
