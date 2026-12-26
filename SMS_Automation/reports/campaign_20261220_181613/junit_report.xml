@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="0.304" timestamp="2026-12-20T12:47:01.977183+00:00" hostname="24694c65bd40"><testcase classname="tests.test_campaign_execution" name="test_campaign_dataset_validation" time="0.029"><failure message="AssertionError: Campaign CMP-1001 (EXE-20261220_181613-D1A7A7) FAILED (1 failures, 5 passed):&#10;Recipient: REC-001 (+1XXXXXX1001)&#10;Expected:&#10;Hi Salman, your appointment is scheduled for January 20 at 10 AM.&#10;Received:&#10;Hi Salman, your appointment is scheduled for January 21 at 10 AM.&#10;Result: FAIL&#10;Reason: Appointment date mismatch (expected 'January 20', got 'January 21'). [fuzzy=near_miss, similarity=0.9846, edit_distance=1]">campaign_dir = PosixPath('/workspace/SMS_Automation/input/campaign_20261220_181613')
+
+    def test_campaign_dataset_validation(campaign_dir: Path) -&gt; None:
+        """Validate expected_sms.csv vs received_sms.csv for an executed campaign."""
+        summary = validate_campaign_folder(campaign_dir)
+        _print_expected_vs_received(campaign_dir)
+    
+        if summary.overall_status != "PASS":
+            details = []
+            for f in summary.failures:
+                details.append(
+                    f"\nRecipient: {f['recipient_id']} ({f['phone_number']})\n"
+                    f"Expected:\n{f['expected']}\n"
+                    f"Received:\n{f['received']}\n"
+                    f"Result: {f['result']}\n"
+                    f"Reason: {f['reason']}"
+                )
+&gt;           raise AssertionError(
+                f"Campaign {summary.campaign_id} ({summary.execution_id}) FAILED "
+                f"({summary.fail_count} failures, {summary.pass_count} passed):" + "\n".join(details)
+            )
+E           AssertionError: Campaign CMP-1001 (EXE-20261220_181613-D1A7A7) FAILED (1 failures, 5 passed):
+E           Recipient: REC-001 (+1XXXXXX1001)
+E           Expected:
+E           Hi Salman, your appointment is scheduled for January 20 at 10 AM.
+E           Received:
+E           Hi Salman, your appointment is scheduled for January 21 at 10 AM.
+E           Result: FAIL
+E           Reason: Appointment date mismatch (expected 'January 20', got 'January 21'). [fuzzy=near_miss, similarity=0.9846, edit_distance=1]
+
+tests/test_campaign_execution.py:59: AssertionError</failure></testcase></testsuite></testsuites>

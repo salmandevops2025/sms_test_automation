@@ -1,0 +1,36 @@
+{
+  "campaign_id": "CMP-1001",
+  "execution_id": "EXE-20261220_181602-90636A",
+  "campaign_name": "Appointment Reminder",
+  "total_expected_messages": 6,
+  "total_received_messages": 6,
+  "matched_messages": 6,
+  "missing_messages": 0,
+  "duplicate_messages": 0,
+  "incorrect_recipients": 0,
+  "content_mismatches": 0,
+  "pass_count": 6,
+  "fail_count": 0,
+  "execution_timestamp": "2026-12-20T12:46:41",
+  "overall_status": "PASS",
+  "simulated": true,
+  "latency_violations": 0,
+  "order_violations": 0,
+  "suppressed_count": 0,
+  "encoding_summary": {
+    "gsm7_messages": 6,
+    "ucs2_messages": 0,
+    "max_segments": 1,
+    "multipart_messages": 0
+  },
+  "delivery_status_summary": {},
+  "normalization_rules": {
+    "collapse_whitespace": false,
+    "normalize_smart_quotes": false,
+    "case_insensitive": false,
+    "unicode_form": null,
+    "strip_prefixes": []
+  },
+  "timing_violations": 0,
+  "failures": []
+}

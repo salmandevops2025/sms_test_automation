@@ -38,12 +38,22 @@ def run_validation_for_campaign(
     # Write validation_summary.json first (or capture error if dataset is invalid)
     try:
         _, _, meta = validate_metadata(campaign_dir / "metadata.json")
-        dlr_summary = get_delivery_statuses_for_execution(str(meta.get("execution_id", "")), db_path=db_path)
+        dlr_summary: dict[str, int] = {}
+        try:
+            dlr_summary = get_delivery_statuses_for_execution(str(meta.get("execution_id", "")), db_path=db_path)
+        except Exception as db_exc:
+            print(f"Warning: could not read DLR from SQLite ({db_exc}); continuing without DLR.", file=sys.stderr)
+
         summary = validate_campaign_folder(campaign_dir, delivery_status_summary=dlr_summary)
         summary_dict = summary.to_dict()
         summary_file.write_text(json.dumps(summary_dict, indent=2, ensure_ascii=False), encoding="utf-8")
-        record_validation_result(summary_dict, dataset_folder=campaign_dir.name, db_path=db_path)
-        generate_trend_dashboard(BASE_DIR / "reports" / "trend_dashboard.html", db_path=db_path)
+
+        try:
+            record_validation_result(summary_dict, dataset_folder=campaign_dir.name, db_path=db_path)
+            generate_trend_dashboard(BASE_DIR / "reports" / "trend_dashboard.html", db_path=db_path)
+        except Exception as db_exc:
+            print(f"Warning: could not update SQLite/trend dashboard ({db_exc}).", file=sys.stderr)
+
         if summary.overall_status == "FAIL":
             send_failure_alert(summary_dict)
     except Exception as exc:
@@ -62,6 +72,7 @@ def run_validation_for_campaign(
         f"--junitxml={junit_report}",
         "--self-contained-html",
         "-v",
+        "-s",
     ]
     proc = subprocess.run(pytest_cmd, cwd=str(BASE_DIR), check=False)
 

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import html
 import json
 import sys
 from pathlib import Path
@@ -11,6 +13,8 @@ import pytest
 BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
+
+from integrations.reporting import mask_phone_number
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -72,3 +76,44 @@ def pytest_html_results_summary(prefix, summary, postfix, session) -> None:
     diffs = [f"<div style='margin:6px 0;padding:6px;border:1px solid #fecaca;background:#fff1f2;'><b>{f.get('recipient_id')} ({f.get('phone_number')}):</b> {f.get('diff_html')}</div>" for f in data.get("failures", []) if f.get("diff_html")]
     if diffs:
         prefix.append("<div><b>Character-Level Diffs:</b>" + "".join(diffs) + "</div>")
+
+    exp_csv = cdir / "expected_sms.csv"
+    rec_csv = cdir / "received_sms.csv"
+    if exp_csv.exists() and rec_csv.exists():
+        with exp_csv.open("r", encoding="utf-8", newline="") as f:
+            exp_rows = list(csv.DictReader(f))
+        with rec_csv.open("r", encoding="utf-8", newline="") as f:
+            rec_rows = list(csv.DictReader(f))
+        rec_by_id: dict[str, list[dict[str, str]]] = {}
+        for row in rec_rows:
+            rec_by_id.setdefault(row.get("recipient_id", ""), []).append(row)
+
+        table_rows = []
+        for exp in exp_rows:
+            rid = html.escape(exp.get("recipient_id", ""))
+            phone = html.escape(mask_phone_number(exp.get("phone_number", "")))
+            exp_msg = html.escape(exp.get("expected_message", ""))
+            matches = rec_by_id.get(exp.get("recipient_id", ""), [])
+            if not matches:
+                table_rows.append(
+                    f"<tr><td>{rid}</td><td>{phone}</td><td>{exp_msg}</td>"
+                    "<td><em>&lt;MISSING&gt;</em></td><td style='color:#b91c1c;font-weight:bold;'>FAIL</td></tr>"
+                )
+            else:
+                for rec in matches:
+                    rec_msg = html.escape(rec.get("received_message", ""))
+                    ok = exp.get("expected_message", "") == rec.get("received_message", "")
+                    color = "#15803d" if ok else "#b91c1c"
+                    label = "PASS" if ok else "FAIL"
+                    table_rows.append(
+                        f"<tr><td>{rid}</td><td>{phone}</td><td>{exp_msg}</td><td>{rec_msg}</td>"
+                        f"<td style='color:{color};font-weight:bold;'>{label}</td></tr>"
+                    )
+        if table_rows:
+            prefix.append(
+                "<h3>Expected vs Received SMS</h3>"
+                "<table border='1' cellpadding='6' cellspacing='0' style='border-collapse:collapse;width:100%;margin-bottom:12px;'>"
+                "<thead><tr style='background:#f3f4f6;'>"
+                "<th>Recipient ID</th><th>Phone (Masked)</th><th>Expected SMS</th><th>Received SMS</th><th>Result</th>"
+                "</tr></thead><tbody>" + "".join(table_rows) + "</tbody></table>"
+            )

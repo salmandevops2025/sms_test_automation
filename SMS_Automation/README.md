@@ -192,3 +192,23 @@ Each campaign produces:
 - **Docker daemon not responding:** Open **Docker Desktop** from the Windows Start Menu, wait until the whale icon shows *Engine running*, then run `docker compose up -d jenkins`.
 - **Jenkins unreachable:** The watchdog automatically runs `integrations/run_validation.py` as a local fallback so reports are still generated.
 - **Port 8000 already in use:** Change `APP_PORT` in `SMS_Automation/config/.env`.
+
+---
+
+## 13. VirtualNumberReceiver (Mailosaur & Twilio Inbound Logs)
+
+`VirtualNumberReceiver` (`integrations/sms_receiver.py`) is a read-only, pluggable receiver that fetches inbound SMS from a virtual test number API and writes `received_sms.csv`. **It never sends any SMS.**
+
+- **Mailosaur (`MailosaurVirtualNumberProvider`):**
+  - Official docs: [Mailosaur API Guide](https://mailosaur.com/docs/api) and [Messages API](https://mailosaur.com/docs/api/messages).
+  - **Endpoint:** `POST https://mailosaur.com/api/messages/search?server={server_id}` (with optional `receivedAfter` ISO 8601 query parameter).
+  - **Auth:** HTTP Basic Auth over HTTPS using your API key as the username (`-u "api:YOUR_API_KEY"`), configured via `MAILOSAUR_API_KEY` and `MAILOSAUR_SERVER_ID` environment variables (never logged).
+  - **Rate limits:** Plan-based monthly SMS usage limits and standard HTTP rate limiting apply per Mailosaur docs; exact numeric requests/second limit is **UNVERIFIED**.
+- **Twilio Inbound Logs (`TwilioInboundLogProvider`):**
+  - Plugs into the same `VirtualNumberProvider` interface using `GET /2010-04-01/Accounts/{AccountSid}/Messages.json?To={TWILIO_VIRTUAL_NUMBER}` (filtering for `direction` starting with `inbound`).
+- **Configurable Matching (`metadata.json` `matching_rule`):**
+  - `by_phone` (default): matches normalized digits of `to_phone` against `expected_sms.csv`.
+  - `by_unique_name`: matches recipient name in `received_message`.
+  - `by_test_token`: matches `test_token` (or `execution_id`) in `received_message`.
+  - If more than one inbound message matches a single expected row, `VirtualNumberReceiver` flags it in `last_ambiguous_matches` (with masked phone numbers) instead of guessing.
+

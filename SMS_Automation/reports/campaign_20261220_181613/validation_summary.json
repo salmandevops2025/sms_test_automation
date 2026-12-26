@@ -1,0 +1,47 @@
+{
+  "campaign_id": "CMP-1001",
+  "execution_id": "EXE-20261220_181613-D1A7A7",
+  "campaign_name": "Appointment Reminder",
+  "total_expected_messages": 6,
+  "total_received_messages": 6,
+  "matched_messages": 5,
+  "missing_messages": 0,
+  "duplicate_messages": 0,
+  "incorrect_recipients": 0,
+  "content_mismatches": 1,
+  "pass_count": 5,
+  "fail_count": 1,
+  "execution_timestamp": "2026-12-20T12:47:01",
+  "overall_status": "FAIL",
+  "simulated": true,
+  "latency_violations": 0,
+  "order_violations": 0,
+  "suppressed_count": 0,
+  "encoding_summary": {
+    "gsm7_messages": 6,
+    "ucs2_messages": 0,
+    "max_segments": 1,
+    "multipart_messages": 0
+  },
+  "delivery_status_summary": {},
+  "normalization_rules": {
+    "collapse_whitespace": false,
+    "normalize_smart_quotes": false,
+    "case_insensitive": false,
+    "unicode_form": null,
+    "strip_prefixes": []
+  },
+  "timing_violations": 0,
+  "failures": [
+    {
+      "recipient_id": "REC-001",
+      "phone_number": "+1XXXXXX1001",
+      "expected": "Hi Salman, your appointment is scheduled for January 20 at 10 AM.",
+      "received": "Hi Salman, your appointment is scheduled for January 21 at 10 AM.",
+      "result": "FAIL",
+      "reason": "Appointment date mismatch (expected 'January 20', got 'January 21'). [fuzzy=near_miss, similarity=0.9846, edit_distance=1]",
+      "diff_text": "Hi Salman, your appointment is scheduled for January 2[-0-][+1+] at 10 AM.",
+      "diff_html": "Hi Salman, your appointment is scheduled for January 2<del style='background:#fee2e2;color:#991b1b;'>0</del><ins style='background:#dcfce7;color:#166534;'>1</ins> at 10 AM."
+    }
+  ]
+}

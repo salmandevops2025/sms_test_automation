@@ -7,6 +7,7 @@ import csv
 import io
 import json
 import os
+import string
 import sys
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -368,6 +369,81 @@ def index() -> str:
 </html>"""
 
 
+def _decode_csv_bytes(raw_bytes: bytes) -> str:
+    """Decode CSV bytes trying UTF-16 (when BOM present), UTF-8 (with BOM), and Windows cp1252."""
+    if raw_bytes.startswith((b"\xff\xfe", b"\xfe\xff")):
+        try:
+            return raw_bytes.decode("utf-16")
+        except UnicodeDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Invalid UTF-16 CSV file.") from exc
+    for encoding in ("utf-8-sig", "cp1252"):
+        try:
+            return raw_bytes.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise HTTPException(status_code=400, detail="CSV file encoding is not supported (use UTF-8 or Windows CSV).")
+
+
+def _parse_recipients_csv(raw_bytes: bytes, template: str) -> list[dict[str, str]]:
+    """Decode, clean, and validate an uploaded recipients CSV file."""
+    text = _decode_csv_bytes(raw_bytes)
+
+    delimiter = ","
+    first_line = text.splitlines()[0] if text.splitlines() else ""
+    if "," not in first_line:
+        if ";" in first_line:
+            delimiter = ";"
+        elif "\t" in first_line:
+            delimiter = "\t"
+
+    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    if not reader.fieldnames:
+        print("CSV upload error: empty or missing header row")
+        raise HTTPException(status_code=400, detail="CSV file is empty or missing a header row.")
+
+    headers = [h.strip() for h in reader.fieldnames if h is not None]
+    reader.fieldnames = headers
+
+    placeholders = {fname for _, fname, _, _ in string.Formatter().parse(template) if fname}
+    required_cols = {"recipient_id", "phone_number"} | placeholders
+    lower_map = {h.lower(): h for h in headers}
+    rename_map: dict[str, str] = {}
+    missing_cols: list[str] = []
+    for col in sorted(required_cols):
+        if col in headers:
+            rename_map[col] = col
+        elif col.lower() in lower_map:
+            rename_map[lower_map[col.lower()]] = col
+        else:
+            missing_cols.append(col)
+
+    if missing_cols:
+        msg = f"CSV is missing required column(s): {', '.join(missing_cols)}. Found columns: {', '.join(headers)}"
+        print(f"CSV upload error: {msg}")
+        raise HTTPException(status_code=400, detail=msg)
+
+    recipients: list[dict[str, str]] = []
+    for row_num, row in enumerate(reader, start=2):
+        cleaned = {
+            rename_map.get(k.strip(), k.strip()): (v or "").strip()
+            for k, v in row.items()
+            if k is not None
+        }
+        if not any(cleaned.values()):
+            continue
+        if not cleaned.get("recipient_id") or not cleaned.get("phone_number"):
+            msg = f"CSV row {row_num} is missing required recipient_id or phone_number."
+            print(f"CSV upload error: {msg}")
+            raise HTTPException(status_code=400, detail=msg)
+        recipients.append(cleaned)
+
+    if not recipients:
+        msg = "CSV contains no recipient rows."
+        print(f"CSV upload error: {msg}")
+        raise HTTPException(status_code=400, detail=msg)
+    return recipients
+
+
 @app.post("/ui/campaigns")
 async def create_campaign_ui(
     campaign_id: str = Form(...),
@@ -377,11 +453,20 @@ async def create_campaign_ui(
     csv_file: UploadFile | None = File(None),
 ) -> HTMLResponse:
     if csv_file and csv_file.filename:
-        raw = (await csv_file.read()).decode("utf-8")
+        raw_bytes = await csv_file.read()
     else:
-        raw = (BASE_DIR / "campaigns" / "sample_recipients.csv").read_text(encoding="utf-8")
+        raw_bytes = (BASE_DIR / "campaigns" / "sample_recipients.csv").read_bytes()
 
-    recipients = list(csv.DictReader(io.StringIO(raw)))
+    try:
+        recipients = _parse_recipients_csv(raw_bytes, template)
+    except HTTPException as exc:
+        return HTMLResponse(
+            f"<div style='font-family:sans-serif;padding:16px;border:1px solid #fca5a5;background:#fef2f2;'>"
+            f"<h3 style='color:#b91c1c;margin-top:0;'>CSV Upload Failed</h3>"
+            f"<p>{exc.detail}</p>"
+            f"<p><a href='/'>Back to Portal</a></p></div>",
+            status_code=exc.status_code,
+        )
     campaigns = _load_campaigns()
     campaigns[campaign_id] = {
         "campaign_id": campaign_id,
@@ -418,10 +503,10 @@ async def api_create_campaign(
     csv_file: UploadFile | None = File(None),
 ) -> JSONResponse:
     if csv_file and csv_file.filename:
-        raw = (await csv_file.read()).decode("utf-8")
+        raw_bytes = await csv_file.read()
     else:
-        raw = (BASE_DIR / "campaigns" / "sample_recipients.csv").read_text(encoding="utf-8")
-    recipients = list(csv.DictReader(io.StringIO(raw)))
+        raw_bytes = (BASE_DIR / "campaigns" / "sample_recipients.csv").read_bytes()
+    recipients = _parse_recipients_csv(raw_bytes, template)
     campaigns = _load_campaigns()
     campaigns[campaign_id] = {
         "campaign_id": campaign_id,
